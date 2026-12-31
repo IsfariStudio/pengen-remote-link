@@ -1,5 +1,19 @@
 import init, { connect, new_key } from './pengen_web.js';
 
+// iroh writes relay names with a final dot (iroh.link./relay). Safari rejects the certificate for those.
+const undot = (url) => String(url).replace(/^(\w+:\/\/[^/:?#]+)\.(?=[/:?#]|$)/, '$1');
+const { WebSocket: Socket, fetch: load } = window;
+window.WebSocket = class extends Socket {
+  constructor(url, protocols) {
+    super(undot(url), protocols);
+  }
+};
+window.fetch = (request, options) => {
+  const url = request.url ?? String(request);
+  const fixed = undot(url);
+  return load(fixed === url ? request : request instanceof Request ? new Request(fixed, request) : fixed, options);
+};
+
 const $ = (id) => document.getElementById(id);
 // The part after # never leaves the browser, so the host of this page does not learn which computer it is.
 const computer = location.hash.slice(1);
