@@ -21,10 +21,29 @@
   </form>
 </main>
 <div id="viewer">
-  <canvas id="screen" width="16" height="10" role="img" aria-label="Screen of the computer"></canvas>
+  <div id="area"><div id="stage"></div></div>
+  <textarea id="field" aria-label="Type on the computer" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" tabindex="-1"></textarea>
   <p id="notice" role="alert"></p>
-  <footer><span id="stats"></span><button id="disconnect" class="plain">Disconnect</button></footer>
+  <p id="hint" role="status"></p>
+  <div id="keys" role="toolbar" aria-label="Keys">
+    <button data-key="Escape">Esc</button>
+    <button data-key="Tab">Tab</button>
+    <button data-hold="meta" aria-label="Command" aria-pressed="false">⌘</button>
+    <button data-hold="alt" aria-label="Option" aria-pressed="false">⌥</button>
+    <button data-hold="control" aria-label="Control" aria-pressed="false">⌃</button>
+    <button data-hold="shift" aria-label="Shift" aria-pressed="false">⇧</button>
+    <button data-key="ArrowLeft" aria-label="Left">←</button>
+    <button data-key="ArrowDown" aria-label="Down">↓</button>
+    <button data-key="ArrowUp" aria-label="Up">↑</button>
+    <button data-key="ArrowRight" aria-label="Right">→</button>
+  </div>
+  <footer>
+    <span id="stats"></span>
+    <div id="displays" role="group" aria-label="Screens" hidden></div>
+    <button id="keyboard" class="plain" hidden>Keyboard</button>
+    <button id="disconnect" class="plain">Disconnect</button>
+  </footer>
 </div>
-<script type="module" src="app.js?0ad1946a"></script>
+<script type="module" src="app.js?6a1e0212"></script>
 </body>
 </html>

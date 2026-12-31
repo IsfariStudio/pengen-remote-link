@@ -19,9 +19,31 @@ button:disabled { opacity: .5; }
 #viewer { display: none; }
 .viewing { padding: 0; display: block; }
 .viewing main { display: none; }
-.viewing #viewer { height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-#screen { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
-#notice { margin: 0; padding: 8px 12px; color: #fff; text-align: center; }
-#notice:empty { display: none; }
-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: #1a1a1a; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-footer button { flex: none; width: auto; margin: 0; padding: 0 16px; height: 44px; font-size: 14px; }
+.viewing #viewer { position: fixed; inset: 0 0 auto; height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#area { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+#stage canvas { position: absolute; background: #000; }
+/* Not hidden, because only a visible field can have the focus. 16px keeps iOS from zooming in. */
+#field { position: absolute; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; resize: none; font-size: 16px; pointer-events: none; }
+#notice, #hint { margin: 0; padding: 8px 12px; color: #fff; text-align: center; }
+#hint { color: var(--muted); font-size: 13px; }
+#notice:empty, #hint:empty { display: none; }
+#keys { display: none; gap: 4px; padding: 4px; background: #1a1a1a; }
+.typing #keys { display: flex; }
+#keys button { flex: 1; min-width: 0; height: 40px; margin: 0; padding: 0; background: #242424; color: #fff; border-color: #353535; border-radius: 8px; font-size: 13px; font-weight: 400; touch-action: manipulation; }
+[aria-pressed='true'], #keys [aria-pressed='true'] { background: #f8de22; color: #101010; }
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 8px; background: #1a1a1a; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#stats { flex: 1 0 100%; text-align: center; }
+/* The keyboard leaves little room for the picture. */
+.typing #stats { display: none; }
+footer button { flex: none; width: auto; margin: 0; padding: 0 12px; height: 44px; font-size: 13px; }
+#displays { display: flex; }
+#displays button { padding: 0 12px; min-width: 40px; border-radius: 0; border-color: #353535; }
+#displays button:not([aria-pressed='true']) { background: #242424; color: #fff; }
+#displays button:first-child { border-radius: 12px 0 0 12px; }
+#displays button:last-child { border-radius: 0 12px 12px 0; }
+#keyboard.wanted { border-color: #f8de22; }
+@media (orientation: landscape) and (max-height: 500px) {
+  footer { padding: 4px 12px; }
+  #stats { flex: 1 1 0; min-width: 0; text-align: left; }
+}

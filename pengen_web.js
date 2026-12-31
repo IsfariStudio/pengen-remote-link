@@ -195,10 +195,11 @@ export class Video {
         wasm.__wbg_video_free(ptr, 0);
     }
     /**
-     * One more frame has been shown.
+     * One more frame of a display has arrived.
+     * @param {number} index
      */
-    confirm() {
-        wasm.video_confirm(this.__wbg_ptr);
+    confirm(index) {
+        wasm.video_confirm(this.__wbg_ptr, index);
     }
     /**
      * The next bytes, or nothing at the end.
@@ -207,6 +208,15 @@ export class Video {
     read() {
         const ret = wasm.video_read(this.__wbg_ptr);
         return ret;
+    }
+    /**
+     * A command as one line. The lock is fair, so they stay in order.
+     * @param {string} command
+     */
+    send(command) {
+        const ptr0 = passStringToWasm0(command, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.video_send(this.__wbg_ptr, ptr0, len0);
     }
     stop() {
         wasm.video_stop(this.__wbg_ptr);
@@ -801,12 +811,12 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbindgen_generic_0000000000000009: function(arg0) {
-            // Cast intrinsic for `RustStruct { name: "Computer", unique_crate_identifier: "pengen-web-17b5a6532bc0d498" } -> Externref`.
+            // Cast intrinsic for `RustStruct { name: "Computer", unique_crate_identifier: "pengen-web-1f931aa3d8175aed" } -> Externref`.
             const ret = Computer.__wrap(arg0);
             return ret;
         },
         __wbindgen_generic_000000000000000a: function(arg0) {
-            // Cast intrinsic for `RustStruct { name: "Video", unique_crate_identifier: "pengen-web-17b5a6532bc0d498" } -> Externref`.
+            // Cast intrinsic for `RustStruct { name: "Video", unique_crate_identifier: "pengen-web-1f931aa3d8175aed" } -> Externref`.
             const ret = Video.__wrap(arg0);
             return ret;
         },
