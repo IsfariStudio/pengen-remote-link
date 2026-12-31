@@ -52,6 +52,14 @@ export class Computer {
             wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
         }
     }
+    /**
+     * Starts the picture through the relay.
+     * @returns {Promise<Video>}
+     */
+    watch() {
+        const ret = wasm.computer_watch(this.__wbg_ptr);
+        return ret;
+    }
 }
 if (Symbol.dispose) Computer.prototype[Symbol.dispose] = Computer.prototype.free;
 
@@ -165,6 +173,46 @@ export class IntoUnderlyingSource {
     }
 }
 if (Symbol.dispose) IntoUnderlyingSource.prototype[Symbol.dispose] = IntoUnderlyingSource.prototype.free;
+
+/**
+ * The picture through the relay, as one stream of messages.
+ */
+export class Video {
+    static __wrap(ptr) {
+        const obj = Object.create(Video.prototype);
+        obj.__wbg_ptr = ptr;
+        VideoFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        VideoFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_video_free(ptr, 0);
+    }
+    /**
+     * One more frame has been shown.
+     */
+    confirm() {
+        wasm.video_confirm(this.__wbg_ptr);
+    }
+    /**
+     * The next bytes, or nothing at the end.
+     * @returns {Promise<any>}
+     */
+    read() {
+        const ret = wasm.video_read(this.__wbg_ptr);
+        return ret;
+    }
+    stop() {
+        wasm.video_stop(this.__wbg_ptr);
+    }
+}
+if (Symbol.dispose) Video.prototype[Symbol.dispose] = Video.prototype.free;
 
 /**
  * `waiting` is called once the computer has been reached and is checking the password.
@@ -713,32 +761,32 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 457, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 458, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_969fdbb41afe9f67___convert__closures_____invoke___wasm_bindgen_969fdbb41afe9f67___JsValue__core_6a51abefd5362b2___result__Result_____wasm_bindgen_969fdbb41afe9f67___JsError___true_);
             return ret;
         },
         __wbindgen_generic_0000000000000002: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 552, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 553, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_969fdbb41afe9f67___convert__closures_____invoke___wasm_bindgen_969fdbb41afe9f67___JsValue______true_);
             return ret;
         },
         __wbindgen_generic_0000000000000003: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("CloseEvent")], shim_idx: 376, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("CloseEvent")], shim_idx: 377, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_969fdbb41afe9f67___convert__closures_____invoke___web_sys_78d8cbdd95cb3053___features__gen_CloseEvent__CloseEvent______true_);
             return ret;
         },
         __wbindgen_generic_0000000000000004: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 378, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 379, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_969fdbb41afe9f67___convert__closures_____invoke___web_sys_78d8cbdd95cb3053___features__gen_MessageEvent__MessageEvent______true_);
             return ret;
         },
         __wbindgen_generic_0000000000000005: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 29, ret: Unit, inner_ret: Some(Unit) }, mutable: false }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 31, ret: Unit, inner_ret: Some(Unit) }, mutable: false }) -> Externref`.
             const ret = makeClosure(arg0, arg1, wasm_bindgen_969fdbb41afe9f67___convert__closures_____invoke_______true_);
             return ret;
         },
         __wbindgen_generic_0000000000000006: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 344, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 345, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_969fdbb41afe9f67___convert__closures_____invoke_______true__1_);
             return ret;
         },
@@ -753,8 +801,13 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbindgen_generic_0000000000000009: function(arg0) {
-            // Cast intrinsic for `RustStruct { name: "Computer", unique_crate_identifier: "pengen-web-ca8ad01a8910b5b0" } -> Externref`.
+            // Cast intrinsic for `RustStruct { name: "Computer", unique_crate_identifier: "pengen-web-17b5a6532bc0d498" } -> Externref`.
             const ret = Computer.__wrap(arg0);
+            return ret;
+        },
+        __wbindgen_generic_000000000000000a: function(arg0) {
+            // Cast intrinsic for `RustStruct { name: "Video", unique_crate_identifier: "pengen-web-17b5a6532bc0d498" } -> Externref`.
+            const ret = Video.__wrap(arg0);
             return ret;
         },
         __wbindgen_init_externref_table: function() {
@@ -832,6 +885,9 @@ const IntoUnderlyingSinkFinalization = (typeof FinalizationRegistry === 'undefin
 const IntoUnderlyingSourceFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_intounderlyingsource_free(ptr, 1));
+const VideoFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_video_free(ptr, 1));
 
 function addToExternrefTable0(obj) {
     const idx = wasm.__externref_table_alloc();

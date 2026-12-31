@@ -16,3 +16,12 @@ button { margin-top: 24px; border: 1px solid transparent; background: #f8de22; c
 button:disabled { opacity: .5; }
 .plain { background: #242424; color: #fff; border-color: #353535; }
 :focus-visible { outline: 2px solid #f8de22; outline-offset: 2px; }
+#viewer { display: none; }
+.viewing { padding: 0; display: block; }
+.viewing main { display: none; }
+.viewing #viewer { height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#screen { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+#notice { margin: 0; padding: 8px 12px; color: #fff; text-align: center; }
+#notice:empty { display: none; }
+footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: #1a1a1a; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+footer button { flex: none; width: auto; margin: 0; padding: 0 16px; height: 44px; font-size: 14px; }

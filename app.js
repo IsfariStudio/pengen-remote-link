@@ -1,4 +1,4 @@
-import init, { connect, new_key } from './pengen_web.js?72caf0f2';
+import init, { connect, new_key } from './pengen_web.js?0ad1946a';
 
 // iroh writes relay names with a final dot (iroh.link./relay). Safari rejects the certificate for those.
 const undot = (url) => String(url).replace(/^(\w+:\/\/[^/:?#]+)\.(?=[/:?#]|$)/, '$1');
@@ -21,20 +21,115 @@ const $ = (id) => document.getElementById(id);
 // The part after # never leaves the browser, so the host of this page does not learn which computer it is.
 const computer = location.hash.slice(1);
 
-function show(title, text, { form = false, connected = false } = {}) {
+function show(title, text, { form = false } = {}) {
   $('title').textContent = title;
   $('text').textContent = text;
   $('form').hidden = !form;
-  $('disconnect').hidden = !connected;
 }
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-// One attempt at a path over the local network. Reports each round trip, and ends when the path does.
-async function direct(pc, onPath) {
+// Turns the computer's messages into pictures on the canvas. One per path, because a path starts with a complete picture.
+// Message: length (4 bytes), size of the decoder setup (1 byte, 0 if none, 255 for a text instead), setup, video.
+class Player {
+  // `restart` asks the computer for a new start of the picture.
+  constructor(confirm, restart, onText) {
+    this.confirm = confirm;
+    this.restart = restart;
+    this.onText = onText;
+    this.failures = 0;
+    this.parts = [];
+    this.size = 0;
+    this.time = 0;
+    this.open();
+  }
+
+  open() {
+    this.decoder = new VideoDecoder({
+      output: (frame) => {
+        const canvas = $('screen');
+        if (canvas.width !== frame.displayWidth || canvas.height !== frame.displayHeight) {
+          canvas.width = frame.displayWidth;
+          canvas.height = frame.displayHeight;
+        }
+        canvas.getContext('2d').drawImage(frame, 0, 0);
+        frame.close();
+        stats.frames++;
+        $('notice').textContent = '';
+        this.failures = 0;
+      },
+      // Happens now and then in Safari. A new start repairs it, unless this browser cannot show the video at all.
+      error: (e) => {
+        if (++this.failures > 3) return this.onText(`This browser could not show the picture: ${e.message}`);
+        this.open();
+        this.restart();
+      },
+    });
+  }
+
+  push(bytes) {
+    this.parts.push(bytes);
+    this.size += bytes.length;
+    stats.bytes += bytes.length;
+    let message;
+    while ((message = this.take())) this.show(message);
+  }
+
+  take() {
+    if (this.size < 4) return;
+    if (this.parts[0].length < 4) this.join();
+    const [a, b, c, d] = this.parts[0];
+    const end = 4 + ((a << 24) | (b << 16) | (c << 8) | d);
+    if (this.size < end) return;
+    this.join();
+    const all = this.parts[0];
+    this.parts = [all.subarray(end)];
+    this.size -= end;
+    return all.subarray(4, end);
+  }
+
+  join() {
+    if (this.parts.length === 1) return;
+    const all = new Uint8Array(this.size);
+    let at = 0;
+    for (const p of this.parts) {
+      all.set(p, at);
+      at += p.length;
+    }
+    this.parts = [all];
+  }
+
+  show(message) {
+    const setup = message[0];
+    if (setup === 255) return this.onText(new TextDecoder().decode(message.subarray(1)));
+    // Confirmed on arrival and not once shown: some decoders hold a picture back until the next one comes.
+    this.confirm();
+    if (this.decoder.state === 'closed' || (!setup && this.decoder.state !== 'configured')) return;
+    if (setup) {
+      // Safari's decoder fails without the size.
+      const codedWidth = (message[1] << 8) | message[2];
+      const codedHeight = (message[3] << 8) | message[4];
+      const description = message.slice(5, 1 + setup);
+      const codec = 'avc1.' + [...description.subarray(1, 4)].map((b) => b.toString(16).padStart(2, '0')).join('');
+      this.decoder.configure({ codec, codedWidth, codedHeight, description, optimizeForLatency: true });
+    }
+    this.decoder.decode(new EncodedVideoChunk({ type: setup ? 'key' : 'delta', timestamp: this.time++, data: message.subarray(1 + setup) }));
+  }
+
+  close() {
+    if (this.decoder.state !== 'closed') this.decoder.close();
+  }
+}
+
+const stats = { frames: 0, bytes: 0 };
+
+// One attempt at a path over the local network, with the picture on it. Ends when the path does.
+async function direct(pc, onOpen, onDelay, onText) {
   const rtc = new RTCPeerConnection();
+  let player;
   try {
     const channel = rtc.createDataChannel('main');
+    channel.binaryType = 'arraybuffer';
     const lost = new Promise((done) => {
       channel.onclose = done;
       rtc.onconnectionstatechange = () => /failed|closed|disconnected/.test(rtc.connectionState) && done();
@@ -46,12 +141,17 @@ async function direct(pc, onPath) {
     if (!(await Promise.race([open, lost, wait(8000)]))) return;
     let sent = 0;
     let answered = performance.now();
-    channel.onmessage = () => {
+    const one = new Uint8Array(1);
+    player = new Player(() => channel.readyState === 'open' && channel.send(one), () => channel.readyState === 'open' && channel.send('watch'), onText);
+    channel.onmessage = ({ data }) => {
       answered = performance.now();
-      onPath(Math.round(answered - sent));
+      if (typeof data === 'string') onDelay(Math.round(answered - sent));
+      else player.push(new Uint8Array(data));
     };
     let ended = false;
     lost.then(() => (ended = true));
+    onOpen();
+    channel.send('watch');
     while (!ended && performance.now() - answered < 10000) {
       sent = performance.now();
       channel.send('ping');
@@ -60,18 +160,79 @@ async function direct(pc, onPath) {
       if (performance.now() - sent > 5000) answered = performance.now();
     }
   } finally {
+    player?.close();
     rtc.close();
   }
 }
 
-async function followPath(pc, isOver) {
-  const say = (text) => isOver() || ($('text').textContent = `${text} Seeing and controlling the screen is not available yet.`);
+// The picture through the relay, until stopped.
+async function relayed(pc, restart, onText) {
+  const video = await pc.watch();
+  const player = new Player(() => video.confirm(), restart, onText);
+  let stopped = false;
+  (async () => {
+    let bytes;
+    while (!stopped && (bytes = await video.read())) if (!stopped) player.push(bytes);
+  })();
+  return () => {
+    stopped = true;
+    player.close();
+    video.stop();
+  };
+}
+
+async function view(pc, isOver) {
+  const onText = (text) => ($('notice').textContent = text);
+  let path = 'Connecting…';
+  let delay = '';
+  const start = performance.now();
+  let since = start;
+  const timer = setInterval(() => {
+    const now = performance.now();
+    const seconds = (now - since) / 1000;
+    since = now;
+    const frames = Math.round(stats.frames / seconds);
+    const megabits = ((stats.bytes * 8) / 1e6 / seconds).toFixed(1);
+    stats.frames = stats.bytes = 0;
+    const { width, height } = $('screen');
+    // Versions before 0.3.0 do not answer when asked for the picture.
+    if (width === 16 && now - start > 20000 && !$('notice').textContent) onText('No picture yet. Check that Pengen Remote on the computer is version 0.3.0 or later.');
+    $('stats').textContent = `${path}${delay} · ${frames} fps · ${megabits} Mbit/s · ${width}×${height}`;
+  }, 1000);
+  let stopRelay;
+  const startRelay = async () => {
+    if (stopRelay || isOver()) return;
+    path = 'Internet, through a relay';
+    delay = '';
+    let wanted = true;
+    stopRelay = () => (wanted = false);
+    const restart = () => {
+      stopRelay?.();
+      stopRelay = undefined;
+      startRelay();
+    };
+    const stop = await relayed(pc, restart, onText).catch(() => () => {});
+    // The local network may have taken over in the meantime.
+    if (wanted) stopRelay = stop;
+    else stop();
+  };
   while (!isOver()) {
-    say('Connected over the internet, through a relay.');
-    // Fails on other networks, and on computers with an older version. The relay keeps working.
-    await direct(pc, (ms) => say(`Connected over your local network (${ms} ms).`)).catch(() => {});
-    await wait(5000);
+    // The local network usually answers within a second. Until then nothing is spent on mobile data.
+    const late = setTimeout(startRelay, stopRelay ? 0 : 3000);
+    const onOpen = () => {
+      clearTimeout(late);
+      stopRelay?.();
+      stopRelay = undefined;
+      onText('');
+      path = 'Local network';
+    };
+    await direct(pc, onOpen, (ms) => (delay = ` ${ms} ms`), onText).catch(() => {});
+    clearTimeout(late);
+    await startRelay();
+    await wait(15000);
   }
+  stopRelay?.();
+  clearInterval(timer);
 }
 
 const ask = (text) => show('Connect to your computer', text, { form: true });
@@ -93,12 +254,15 @@ $('form').onsubmit = async (e) => {
       $('text').textContent = 'Checking. If this is the first time, approve this device on the computer.';
     });
     $('password').value = '';
-    show(pc.name, '', { connected: true });
+    document.title = pc.name;
+    document.body.classList.add('viewing');
+    $('notice').textContent = window.VideoDecoder ? '' : 'This browser is too old to show the screen. An iPhone needs iOS 16.4 or later.';
     $('disconnect').onclick = () => pc.disconnect();
     let over = false;
-    followPath(pc, () => over);
+    if (window.VideoDecoder) view(pc, () => over);
     await pc.closed();
     over = true;
+    document.body.classList.remove('viewing');
     ask('Disconnected.');
   } catch (err) {
     ask('Enter the password you set on the computer.');
@@ -113,7 +277,7 @@ try {
   if (!/^[0-9a-f]{64}$/.test(computer)) {
     show('Open the full link', 'Scan the QR code or copy the link from Pengen Remote on your computer.');
   } else {
-    await init({ module_or_path: 'pengen_web_bg.wasm?72caf0f2' });
+    await init({ module_or_path: 'pengen_web_bg.wasm?0ad1946a' });
     ask('Enter the password you set on the computer.');
   }
 } catch (err) {
