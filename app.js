@@ -1,4 +1,4 @@
-import init, { connect, new_key } from './pengen_web.js?43c9c5db';
+import init, { connect, new_key } from './pengen_web.js?72caf0f2';
 
 // iroh writes relay names with a final dot (iroh.link./relay). Safari rejects the certificate for those.
 const undot = (url) => String(url).replace(/^(\w+:\/\/[^/:?#]+)\.(?=[/:?#]|$)/, '$1');
@@ -13,6 +13,9 @@ window.fetch = (request, options) => {
   const fixed = undot(url);
   return load(fixed === url ? request : request instanceof Request ? new Request(fixed, request) : fixed, options);
 };
+
+// Shown on the computer, so its owner recognises this device.
+const deviceName = /iPhone|iPad|Android|Windows|Macintosh/.exec(navigator.userAgent)?.[0].replace('Macintosh', 'Mac') ?? 'Browser';
 
 const $ = (id) => document.getElementById(id);
 // The part after # never leaves the browser, so the host of this page does not learn which computer it is.
@@ -82,13 +85,11 @@ function key() {
 
 $('form').onsubmit = async (e) => {
   e.preventDefault();
-  const name = $('name').value.trim();
   $('error').textContent = '';
   $('submit').disabled = true;
   $('text').textContent = 'Looking for the computer…';
   try {
-    localStorage.setItem('name', name);
-    const pc = await connect(key(), computer, name, $('password').value, () => {
+    const pc = await connect(key(), computer, deviceName, $('password').value, () => {
       $('text').textContent = 'Checking. If this is the first time, approve this device on the computer.';
     });
     $('password').value = '';
@@ -112,8 +113,7 @@ try {
   if (!/^[0-9a-f]{64}$/.test(computer)) {
     show('Open the full link', 'Scan the QR code or copy the link from Pengen Remote on your computer.');
   } else {
-    await init({ module_or_path: 'pengen_web_bg.wasm?43c9c5db' });
-    $('name').value = localStorage.getItem('name') ?? (/iPhone|iPad|Android/.exec(navigator.userAgent)?.[0] ?? 'Browser');
+    await init({ module_or_path: 'pengen_web_bg.wasm?72caf0f2' });
     ask('Enter the password you set on the computer.');
   }
 } catch (err) {
